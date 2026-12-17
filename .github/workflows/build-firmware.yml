@@ -11,7 +11,7 @@ on:
   #   每周一 21:07      '7 21 * * 1'
   # 定时跑时用的是下面「默认被选中」的四台机型
   schedule:
-    - cron: '7 18 */3 * *'
+    - cron: '10 18 */3 * *'
       timezone: "Asia/Shanghai"
   workflow_dispatch:
     inputs:
