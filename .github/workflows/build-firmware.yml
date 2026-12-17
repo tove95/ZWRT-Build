@@ -11,9 +11,7 @@ on:
   #   每周一 21:07      '7 21 * * 1'
   # 定时跑时用的是下面「默认被选中」的四台机型
   schedule:
-    - cron: '7 21 * * *'
-      timezone: "Asia/Shanghai"
-    - cron: '7 9 * * *'
+    - cron: '7 18 */3 * *'
       timezone: "Asia/Shanghai"
   workflow_dispatch:
     inputs:
@@ -21,19 +19,19 @@ on:
       dev_star_sg350h:
         description: 'SG350H'
         type: boolean
-        default: true
+        default: false
       dev_zte_f7005tv3:
         description: 'F7005TV3'
         type: boolean
-        default: true
+        default: false
       dev_zte_f7005mv3:
         description: 'F7005MV3'
         type: boolean
-        default: true
+        default: false
       dev_zte_g7615av5:
         description: 'G7615AV5'
         type: boolean
-        default: true
+        default: false
       # ---------- 其他光猫 ----------
       dev_zte_g7615:
         description: 'G7615'
@@ -62,7 +60,7 @@ on:
       dev_zte_f7615uv3b:
         description: 'F7615UV3b'
         type: boolean
-        default: false
+        default: true
       dev_zte_f7615mv3:
         description: 'F7615MV3（仅 itb）'
         type: boolean
