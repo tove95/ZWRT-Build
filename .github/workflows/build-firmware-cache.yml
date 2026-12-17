@@ -220,11 +220,49 @@ jobs:
 
       # 可选保险：根分区只有 14G 的 runner 上先腾空预装 SDK。
       # 不要动 /opt/hostedtoolcache —— 后面 upload-artifact 的 node 在那里。
-      - name: 清理预装 SDK（可选）
+      - name: 清理预装冗余环境与释放磁盘
+        if: ${{ !inputs.check_only }}
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
-                      /usr/local/share/boost /usr/local/.ghcup /usr/share/swift || true
-          df -h /
+          set -euo pipefail
+          echo "=== 清理前磁盘状态 ==="
+          df -h / /mnt
+
+          # 1. 异步后台删除体积庞大但编译完全用不到的预装目录（不阻塞后续步骤）
+          # 保留 /opt/hostedtoolcache（actions/cache 和 upload-artifact 依赖其中的 node/python）
+          sudo mkdir -p /tmp/trash
+          for dir in \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /usr/local/share/boost \
+            /usr/local/.ghcup \
+            /usr/share/swift \
+            /usr/local/share/chromium \
+            /usr/local/share/powershell \
+            /usr/local/julia* \
+            /opt/az \
+            /opt/microsoft; do
+            [ -e "$dir" ] && sudo mv "$dir" /tmp/trash/ 2>/dev/null || true
+          done
+          # 后台静默物理擦除，不占用主流水线时间
+          nohup sudo rm -rf /tmp/trash >/dev/null 2>&1 &
+
+          # 2. 清理 Docker 预装镜像与缓存（可瞬间释放 8GB~12GB 根分区空间）
+          if command -v docker >/dev/null 2>&1; then
+            sudo systemctl stop docker.service docker.socket containerd.service 2>/dev/null || true
+            sudo rm -rf /var/lib/docker /var/lib/containerd || true
+          fi
+
+          # 3. 停止占用后台 I/O 与内存的无关服务（如 snapd、数据库等）
+          sudo systemctl stop snapd.service snapd.socket postgresql mysql apport.service 2>/dev/null || true
+
+          # 4. 清理 apt 历史缓存与系统日志
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/* /var/log/journal/*
+
+          echo "=== 清理后磁盘状态 ==="
+          df -h / /mnt
+
 
       - name: 安装编译依赖
         if: ${{ !inputs.check_only }}
